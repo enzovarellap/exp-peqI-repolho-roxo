@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratório do Repolho Roxo — Investigando ácidos e bases</title>
+<!--
+  ════════════════════════════════════════════════════════════════
+  LABORATÓRIO DO REPOLHO ROXO
+  Simulador investigativo de ácidos e bases (extrato de repolho roxo)
+  Baseado em: Rezende et al., QNEsc v.46 n.1 (2024) — ensino por investigação
+  ════════════════════════════════════════════════════════════════
+  CONFIGURAÇÃO DOS FORMULÁRIOS:
+  Os links forms.gle funcionam no iframe, mas o ideal é usar o link
+  de incorporação oficial. Para obtê-lo: abra o Form → Enviar → aba < >
+  → copie o valor de src (termina em /viewform?embedded=true) e cole
+  no objeto CONFIG dentro do <script> no fim deste arquivo.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#170F2B; --panel:#221641; --panel-2:#2B1D52; --line:#3A2A66; --line-soft:#2F2158;
+  --text:#F3EDFC; --muted:#A99CC9; --muted-2:#7E6FA8;
+  --verm:#E5484D; --vermrosa:#F0567A; --rosa:#F97BB4; --lilas:#C7A9F2;
+  --roxo:#8B5CF6; --azul:#3E7DF0; --verde:#2FBF8F; --amarelo:#E8D93A;
+  --radius:18px; --radius-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Instrument Sans',system-ui,sans-serif;
+  font-size:16px; line-height:1.6;
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%, rgba(139,92,246,.14), transparent 60%),
+    radial-gradient(900px 500px at -10% 100%, rgba(47,191,143,.08), transparent 55%);
+  min-height:100vh;
+}
+@media(min-width:1200px){body{font-size:18px}}
+
+.wrap{max-width:920px;margin:0 auto;padding:0 20px 80px}
+
+/* ── Cabeçalho ─────────────────────────────── */
+header.topo{padding:26px 0 8px;display:flex;align-items:center;gap:12px}
+.logo-dot{width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--verm),var(--rosa),var(--roxo),var(--azul),var(--verde),var(--amarelo),var(--verm));flex:none}
+.topo .marca{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.05rem;letter-spacing:.01em}
+.topo .marca span{color:var(--lilas)}
+
+/* ── Trilha de etapas ──────────────────────── */
+nav.trilha{display:flex;gap:8px;overflow-x:auto;padding:14px 0 18px;scrollbar-width:none;position:sticky;top:0;background:linear-gradient(var(--bg) 82%,transparent);z-index:40}
+nav.trilha::-webkit-scrollbar{display:none}
+.etapa-pill{
+  flex:none;display:flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);color:var(--muted);font-weight:600;font-size:.82rem;
+  cursor:pointer;white-space:nowrap;transition:border-color .2s,color .2s,transform .15s;
+  font-family:'Instrument Sans';
+}
+.etapa-pill .num{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;font-family:'JetBrains Mono';font-weight:700;background:var(--line);color:var(--text);flex:none}
+.etapa-pill.ativa{color:var(--text);border-color:var(--cor);box-shadow:0 0 0 1px var(--cor)}
+.etapa-pill.ativa .num{background:var(--cor);color:#14102A}
+.etapa-pill.feita .num{background:var(--cor);color:#14102A}
+.etapa-pill.feita{color:var(--text)}
+.etapa-pill.travada{opacity:.42;cursor:not-allowed}
+.etapa-pill:not(.travada):hover{transform:translateY(-1px)}
+.etapa-pill:focus-visible{outline:2px solid var(--lilas);outline-offset:2px}
+
+/* ── Cartões de seção ──────────────────────── */
+section.tela{display:none;animation:surge .35s ease}
+section.tela.ativa{display:block}
+@keyframes surge{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  section.tela{animation:none}
+  *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+
+.eyebrow{font-family:'JetBrains Mono';font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cor,var(--lilas));margin-bottom:10px}
+h1{font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(2.1rem,6vw,3.4rem);line-height:1.05;letter-spacing:-.01em}
+h2{font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.12;margin-bottom:8px}
+h3{font-family:'Bricolage Grotesque';font-weight:600;font-size:1.08rem;margin-bottom:4px}
+p.sub{color:var(--muted);max-width:58ch}
+.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:22px;margin-top:16px}
+.card.destaque{border-color:var(--cor,var(--roxo))}
+
+/* ── Botões ────────────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;
+  font-family:'Instrument Sans';font-weight:700;font-size:.95rem;
+  padding:13px 22px;border-radius:999px;border:none;cursor:pointer;
+  background:var(--cor,var(--roxo));color:#14102A;transition:transform .12s,filter .15s;
+}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--cor,var(--roxo))}
+.btn:focus-visible{outline:2px solid var(--lilas);outline-offset:2px}
+.acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.dica{font-size:.82rem;color:var(--muted-2)}
+
+/* ── Capa ──────────────────────────────────── */
+.capa{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;padding:34px 0 10px}
+@media(max-width:680px){.capa{grid-template-columns:1fr}.capa .copo-hero{justify-self:center}}
+.faixa-espectro{height:6px;border-radius:99px;margin:18px 0 22px;max-width:340px;background:linear-gradient(90deg,var(--verm),var(--vermrosa),var(--rosa),var(--lilas),var(--roxo),var(--azul),var(--verde),var(--amarelo))}
+.credito{font-size:.75rem;color:var(--muted-2);margin-top:26px;max-width:52ch}
+
+/* ── Copinho (SVG-like em CSS) ─────────────── */
+.copo{position:relative;width:110px;height:130px;flex:none}
+.copo .corpo{
+  position:absolute;inset:0;
+  clip-path:polygon(8% 0,92% 0,80% 100%,20% 100%);
+  background:rgba(255,255,255,.06);
+  border-radius:4px;
+  outline:2px solid rgba(255,255,255,.28);outline-offset:-2px;
+}
+.copo .liquido{
+  position:absolute;left:11%;right:11%;bottom:3%;height:62%;
+  clip-path:polygon(0 0,100% 0,90% 100%,10% 100%);
+  background:var(--liq,var(--roxo));
+  transition:background 1.2s ease;
+  border-radius:2px;
+}
+.copo .brilho{position:absolute;top:8%;left:16%;width:8%;height:74%;background:rgba(255,255,255,.14);border-radius:99px;transform:rotate(3deg)}
+.copo.grande{width:150px;height:178px}
+.copo.mini{width:52px;height:62px}
+.copo-hero .liquido{animation:cicloCor 14s linear infinite;transition:none}
+@keyframes cicloCor{
+  0%,100%{background:var(--roxo)} 14%{background:var(--verm)} 28%{background:var(--rosa)}
+  42%{background:var(--lilas)} 56%{background:var(--azul)} 72%{background:var(--verde)} 86%{background:var(--amarelo)}
+}
+/* jato de despejo */
+.jato{position:absolute;top:-46px;left:50%;transform:translateX(-50%);width:7px;height:0;border-radius:99px;background:var(--jato,#fff)}
+.despejando .jato{animation:cair 1.1s ease forwards}
+@keyframes cair{0%{height:0;opacity:0}15%{opacity:1}70%{height:52px}100%{height:52px;opacity:0}}
+
+/* ── Formulários embutidos ─────────────────── */
+.form-embed{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#fff;margin-top:16px}
+.form-embed iframe{display:block;width:100%;height:640px;border:0}
+@media(max-width:680px){.form-embed iframe{height:540px}}
+
+/* ── Chips de contextualização ─────────────── */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);font-weight:600;font-size:.85rem;cursor:pointer}
+.chip.on{background:var(--cor,var(--roxo));color:#14102A;border-color:transparent}
+textarea.campo, input.campo{
+  width:100%;margin-top:10px;padding:14px;border-radius:var(--radius-sm);
+  border:1px solid var(--line);background:var(--panel-2);color:var(--text);
+  font-family:'Instrument Sans';font-size:.95rem;resize:vertical;min-height:96px;
+}
+textarea.campo:focus{outline:2px solid var(--cor,var(--roxo));border-color:transparent}
+
+/* ── Preparo do extrato ────────────────────── */
+.passos-extrato{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
+.passo-ex{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:16px}
+.passo-ex .ico{font-size:1.7rem}
+.passo-ex .n{font-family:'JetBrains Mono';font-size:.68rem;color:var(--muted-2);letter-spacing:.12em}
+
+/* ── Laboratório ───────────────────────────── */
+.bancada{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:16px}
+.frasco{
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-sm);
+  padding:14px 12px;text-align:left;cursor:pointer;color:var(--text);
+  font-family:'Instrument Sans';display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .12s;
+}
+.frasco:hover{border-color:var(--roxo);transform:translateY(-2px)}
+.frasco .nome{font-weight:700;font-size:.9rem;line-height:1.25}
+.frasco .rot{font-size:.72rem;color:var(--muted-2)}
+.frasco .status{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted);margin-top:2px}
+.frasco .pin{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.frasco.testado{border-color:var(--line)}
+.frasco.testado .pin{background:var(--pin)}
+.frasco.perigo .rot{color:#F2A6A6}
+.frasco:focus-visible{outline:2px solid var(--lilas);outline-offset:2px}
+
+.mesa{margin-top:18px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-height:180px}
+.mesa .teste-flex{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:12px;width:100%}
+.sw{border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px;background:var(--panel);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:.72rem;font-weight:600;font-family:'Instrument Sans'}
+.sw .bola{width:26px;height:26px;border-radius:50%;background:var(--c)}
+.sw.on{border-color:#fff;color:var(--text)}
+.resultado-nome{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.4rem}
+.contador{font-family:'JetBrains Mono';font-size:.78rem;color:var(--muted);font-weight:700}
+
+/* ── Ficha de anotações ────────────────────── */
+table.ficha{width:100%;border-collapse:collapse;margin-top:12px;font-size:.85rem}
+table.ficha th{font-family:'JetBrains Mono';font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+table.ficha td{padding:9px 10px;border-bottom:1px solid var(--line-soft)}
+.bolinha{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;background:var(--c)}
+.tabela-scroll{overflow-x:auto}
+
+/* ── Agrupamento por cores ─────────────────── */
+.pote-area{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+.pote{background:var(--panel);border:1.5px dashed var(--line);border-radius:var(--radius);padding:14px;min-height:120px;cursor:pointer;transition:border-color .15s}
+.pote.alvo{border-color:var(--cor-p);border-style:solid}
+.pote h3{color:var(--cor-p)}
+.pote .conteudo{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cup-tag{display:flex;align-items:center;gap:7px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 7px;font-size:.78rem;font-weight:600;cursor:pointer}
+.cup-tag .bolinha{margin:0}
+.cup-tag.sel{border-color:#fff}
+.fila-copos{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* ── Cartas de discussão ───────────────────── */
+.cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:16px}
+.carta{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px;cursor:pointer;transition:border-color .15s}
+.carta:hover{border-color:var(--cor-c,var(--roxo))}
+.carta .tag{font-family:'JetBrains Mono';font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cor-c,var(--lilas));font-weight:700}
+.carta .conteudo{display:none;margin-top:10px;color:var(--muted);font-size:.9rem}
+.carta.aberta{border-color:var(--cor-c,var(--roxo))}
+.carta.aberta .conteudo{display:block;animation:surge .3s ease}
+.carta .cta{font-size:.76rem;color:var(--muted-2);margin-top:8px}
+.carta.aberta .cta{display:none}
+.carta .conteudo strong{color:var(--text)}
+.hipotese-box{background:var(--panel-2);border-left:3px solid var(--amarelo);border-radius:var(--radius-sm);padding:14px 16px;margin-top:16px;font-size:.92rem}
+.hipotese-box .rot{font-family:'JetBrains Mono';font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--amarelo);font-weight:700;display:block;margin-bottom:4px}
+
+/* escala de pH visual */
+.escala{margin-top:14px}
+.escala .barra{position:relative;height:14px;border-radius:99px;background:linear-gradient(90deg,var(--verm) 0%,var(--vermrosa) 14%,var(--rosa) 24%,var(--lilas) 42%,var(--roxo) 50%,var(--azul) 60%,var(--verde) 74%,var(--amarelo) 92%)}
+.escala .ponto{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:2.5px solid var(--bg);background:var(--c)}
+.escala .legenda{display:flex;justify-content:space-between;font-family:'JetBrains Mono';font-size:.66rem;color:var(--muted-2);margin-top:6px}
+.escala .itens{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;font-size:.78rem;color:var(--muted)}
+.ph-chip{font-family:'JetBrains Mono';font-weight:700;color:var(--text)}
+
+/* tabela oficial */
+table.oficial{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:10px}
+table.oficial th,table.oficial td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+table.oficial th{font-family:'JetBrains Mono';font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2)}
+
+/* ── Final ─────────────────────────────────── */
+.banner-fim{background:linear-gradient(120deg,rgba(232,217,58,.14),rgba(47,191,143,.12));border:1px solid var(--verde);border-radius:var(--radius);padding:22px;margin-top:16px}
+footer{margin-top:56px;border-top:1px solid var(--line-soft);padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;font-size:.78rem;color:var(--muted-2)}
+footer button{background:none;border:none;color:var(--muted-2);cursor:pointer;font-size:.78rem;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topo">
+    <div class="logo-dot"></div>
+    <div class="marca">Laboratório do <span>Repolho Roxo</span></div>
+  </header>
+
+  <nav class="trilha" id="trilha" aria-label="Etapas da investigação"></nav>
+
+  <main id="conteudo"></main>
+
+  <footer>
+    <span>Adaptado de Rezende et&nbsp;al. (2024), <em>Química Nova na Escola</em>, v.46 n.1 — ensino por investigação.</span>
+    <button id="btn-reset">Reiniciar experiência</button>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ══════════ CONFIG ══════════
+   Troque pelos links de incorporação oficiais quando tiver
+   (Forms → Enviar → < > → src, termina em /viewform?embedded=true) */
+const CONFIG = {
+  formPre: "https://forms.gle/rwgDiMjTi4CaPep79",
+  formPos: "https://forms.gle/erMvDrgs8xtpy2c6A"
+};
+
+/* ══════════ DADOS ══════════ */
+const CORES = {
+  vermelho:"#E5484D", "vermelho-rosado":"#F0567A", rosa:"#F97BB4",
+  "roxo claro (lilás)":"#C7A9F2", roxo:"#8B5CF6", azul:"#3E7DF0",
+  verde:"#2FBF8F", "verde-amarelado":"#D9CE3F"
+};
+const PALPITES = [
+  {k:"vermelho", c:"#E5484D"}, {k:"rosa", c:"#F97BB4"}, {k:"lilás", c:"#C7A9F2"},
+  {k:"roxo", c:"#8B5CF6"}, {k:"azul", c:"#3E7DF0"}, {k:"verde", c:"#2FBF8F"},
+  {k:"amarelo", c:"#E8D93A"}, {k:"não sei", c:"#4A3B78"}
+];
+// ordem da bancada ≠ ordem de pH (de propósito: o padrão é descoberto pelo aluno)
+const SUBS = [
+  {id:"limao",   nome:"Limão",                       rot:"suco espremido na hora",      ph:2.5,  phT:"2,5", cor:"vermelho",             fam:["vermelho","rosa"]},
+  {id:"sapolio", nome:"Sapólio",                     rot:"solução saturada em água",    ph:8.0,  phT:"8,0", cor:"azul",                 fam:["azul"]},
+  {id:"agua25",  nome:"Água a 25 °C",                rot:"temperatura ambiente",        ph:7.0,  phT:"7,0", cor:"roxo",                 fam:["roxo"]},
+  {id:"diabo",   nome:"Diabo verde",                 rot:"desentupidor · nunca toque!", ph:12.0, phT:"12,0",cor:"verde-amarelado",      fam:["verde","amarelo"], perigo:true},
+  {id:"magnesia",nome:"Leite de magnésia",           rot:"solução saturada em água",    ph:10.0, phT:"10,0",cor:"verde",                fam:["verde"]},
+  {id:"vinagre", nome:"Ácido acético concentrado",   rot:"o \u201cvinagre\u201d bem forte",       ph:2.7,  phT:"2,7", cor:"vermelho-rosado",      fam:["vermelho","rosa"]},
+  {id:"hcl",     nome:"Ácido clorídrico diluído",    rot:"HCl · cuidado!",              ph:3.0,  phT:"3,0", cor:"rosa",                 fam:["rosa"]},
+  {id:"agua75",  nome:"Água a 75 °C",                rot:"bem quente ♨",                ph:6.4,  phT:"6,4", cor:"roxo claro (lilás)",   fam:["lilás","roxo"]},
+  {id:"bicarb",  nome:"Bicarbonato de sódio",        rot:"dissolvido em água",          ph:8.3,  phT:"8,3", cor:"azul",                 fam:["azul"]}
+];
+const ETAPAS = [
+  {id:"inicio",   nome:"Início",       cor:"#E5484D"},
+  {id:"preteste", nome:"Pré-teste",    cor:"#F0567A"},
+  {id:"problema", nome:"O problema",   cor:"#F97BB4"},
+  {id:"extrato",  nome:"O extrato",    cor:"#C7A9F2"},
+  {id:"lab",      nome:"Laboratório",  cor:"#8B5CF6"},
+  {id:"cores",    nome:"As cores",     cor:"#3E7DF0"},
+  {id:"discussao",nome:"Discussão",    cor:"#2FBF8F"},
+  {id:"final",    nome:"Questionário", cor:"#E8D93A"}
+];
+const CARTAS = [
+  {id:"detetive", cor:"#F97BB4", titulo:"O detetive químico 🕵️", tag:"o segredo",
+   html:"O extrato de repolho roxo contém <strong>antocianinas</strong> — pigmentos que mudam de cor conforme o meio. Substâncias assim são chamadas de <strong>indicadores ácido-base</strong>: elas “denunciam” a acidez sem que a gente precise provar nada."},
+  {id:"escala", cor:"#8B5CF6", titulo:"A escala do repolho 🌈", tag:"suas cores no mapa", escala:true,
+   html:"Cada cor que você viu corresponde a uma faixa de <strong>pH</strong>. Vermelho e rosa = ácido; roxo = neutro; azul, verde e amarelo = básico. Veja onde cada copinho seu cai na escala:"},
+  {id:"ph", cor:"#3E7DF0", titulo:"O que é pH? 📏", tag:"o número por trás da cor", tabela:true,
+   html:"O <strong>pH</strong> mede a concentração de íons H⁺ na solução. A 25&nbsp;°C: <strong>pH&nbsp;&lt;&nbsp;7 → ácido</strong>, <strong>pH&nbsp;=&nbsp;7 → neutro</strong>, <strong>pH&nbsp;&gt;&nbsp;7 → básico</strong>. Compare com a tabela oficial do experimento:"},
+  {id:"peg1", cor:"#F0567A", titulo:"Pegadinha 1 — concentrado ≠ forte ⚠️", tag:"cuidado com as palavras",
+   html:"O ácido acético <strong>muito concentrado</strong> (pH 2,7) continua sendo um <strong>ácido fraco</strong>, enquanto o ácido clorídrico <strong>diluído</strong> (pH 3,0) é um <strong>ácido forte</strong>. <strong>Força</strong> é sobre o quanto o ácido se ioniza na água; <strong>concentração</strong> é sobre a quantidade dissolvida. São coisas diferentes!"},
+  {id:"peg2", cor:"#C7A9F2", titulo:"Pegadinha 2 — a água quente 🔥", tag:"pH 6,4 e ainda neutra?!",
+   html:"A água a 75&nbsp;°C deu pH <strong>6,4</strong>… e mesmo assim é <strong>neutra</strong>! Neutralidade significa <strong>[H⁺]&nbsp;=&nbsp;[OH⁻]</strong>, e não “pH&nbsp;=&nbsp;7”. Quando a temperatura sobe, a água se autoioniza mais e o pH do ponto neutro desce. O “pH&nbsp;7&nbsp;=&nbsp;neutro” só vale a 25&nbsp;°C."},
+  {id:"peg3", cor:"#3E7DF0", titulo:"Pegadinha 3 — o bicarbonato 🧂", tag:"um sal que vira base?",
+   html:"O bicarbonato de sódio é um <strong>sal</strong> — mas, dissolvido em água, sofre hidrólise e deixa a solução <strong>básica</strong> (pH 8,3). Nem todo sal gera solução neutra: depende do ácido e da base que o formaram."},
+  {id:"seguranca", cor:"#E5484D", titulo:"Por que nunca provar? ☠️", tag:"segurança em 1º lugar",
+   html:"O diabo verde é feito de <strong>NaOH (soda cáustica)</strong>, pH 12 — corrosivo o bastante para causar queimaduras graves. É exatamente por isso que existe o indicador: identificar ácidos e bases <strong>sem tocar, cheirar ou provar</strong>."},
+  {id:"resposta", cor:"#2FBF8F", titulo:"A resposta do problema ✅", tag:"fechando o ciclo",
+   html:"<em>Como identificar se um material do cotidiano é ácido sem experimentá-lo?</em> Usando um <strong>indicador ácido-base</strong> — como o extrato de repolho roxo. E agora você sabe que o método revela também as substâncias <strong>básicas</strong> e <strong>neutras</strong>."}
+];
+const CONTEXTO = [
+  {q:"Você já provou suco de limão sem açúcar?", ops:["Já! Azedo demais 😖","Nunca provei"]},
+  {q:"E salada temperada com vinagre?", ops:["Já, tem gosto azedo","Nunca reparei"]},
+  {q:"O que limão e vinagre têm em comum?", ops:["O gosto azedo","A cor","Não sei ainda"]}
+];
+
+/* ══════════ ESTADO + STORAGE ══════════ */
+const store = (() => {
+  let mem = {};
+  const ok = (() => { try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; } catch(e){ return false; } })();
+  return {
+    get(){ try { if(ok){ const r = localStorage.getItem("repolho-v1"); return r ? JSON.parse(r) : null; } } catch(e){} return mem["repolho-v1"] || null; },
+    set(v){ try { if(ok){ localStorage.setItem("repolho-v1", JSON.stringify(v)); return; } } catch(e){} mem["repolho-v1"] = v; },
+    clear(){ try { if(ok) localStorage.removeItem("repolho-v1"); } catch(e){} mem = {}; }
+  };
+})();
+
+let S = store.get() || {
+  etapa:0, maxEtapa:0,
+  contexto:{}, hipotese:"",
+  testes:{},            // id -> {palpite}
+  atual:null, fase:null, palpiteTmp:null,
+  grupos:{},            // id -> "A"|"B"|"C"
+  selCopo:null, reflexao:"",
+  cartas:[], preOk:false, extratoOk:false
+};
+function save(){ store.set(S); }
+
+/* ══════════ HELPERS ══════════ */
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sub = id => SUBS.find(s => s.id === id);
+const nTestes = () => Object.keys(S.testes).length;
+const reduzMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function desbloqueada(i){
+  if(i <= S.maxEtapa) return true;
+  return false;
+}
+function liberar(i){ if(i > S.maxEtapa) S.maxEtapa = i; }
+function irPara(i){
+  if(!desbloqueada(i)) return;
+  S.etapa = i; S.atual = null; S.fase = null; save(); render();
+  window.scrollTo({top:0, behavior: reduzMotion ? "auto" : "smooth"});
+}
+
+function copoHTML(cor, classe, jato){
+  return `<div class="copo ${classe||""}" style="--liq:${cor}">
+    ${jato ? `<div class="jato" style="--jato:${jato}"></div>` : ""}
+    <div class="corpo"></div><div class="liquido"></div><div class="brilho"></div>
+  </div>`;
+}
+
+/* ══════════ RENDER: TRILHA ══════════ */
+function renderTrilha(){
+  $("#trilha").innerHTML = ETAPAS.map((e,i) => {
+    const travada = !desbloqueada(i);
+    const feita = i < S.maxEtapa && i !== S.etapa;
+    const cls = ["etapa-pill", i===S.etapa?"ativa":"", travada?"travada":"", feita?"feita":""].join(" ");
+    return `<button class="${cls}" style="--cor:${e.cor}" data-ir="${i}" ${travada?"disabled":""} aria-current="${i===S.etapa?'step':'false'}">
+      <span class="num">${travada?"🔒":i+1}</span>${e.nome}</button>`;
+  }).join("");
+}
+
+/* ══════════ RENDER: TELAS ══════════ */
+function telaInicio(){
+  return `<section class="tela ativa" style="--cor:#E5484D">
+    <div class="capa">
+      <div>
+        <div class="eyebrow">investigação química · ácidos e bases</div>
+        <h1>O repolho que revela segredos</h1>
+        <div class="faixa-espectro"></div>
+        <p class="sub">Algumas coisas do dia a dia são <strong>ácidas</strong>. Outras, <strong>básicas</strong>. Mas como descobrir isso <em>sem provar</em> — já que muitas são perigosas? Nesta investigação, você vai usar um detetive improvável: o <strong>extrato de repolho roxo</strong>.</p>
+        <div class="acoes">
+          <button class="btn" data-acao="comecar">Começar a investigação →</button>
+        </div>
+        <p class="credito">Você vai passar por 8 etapas: responder um pré-teste, encarar um problema, testar 9 substâncias no laboratório virtual, organizar suas descobertas e fechar com o questionário final.</p>
+      </div>
+      <div class="copo grande copo-hero"><div class="corpo"></div><div class="liquido"></div><div class="brilho"></div></div>
+    </div>
+  </section>`;
+}
+
+function telaForm(tipo){
+  const pre = tipo === "pre";
+  const e = pre ? ETAPAS[1] : ETAPAS[7];
+  const url = pre ? CONFIG.formPre : CONFIG.formPos;
+  return `<section class="tela ativa" style="--cor:${e.cor}">
+    <div class="eyebrow">${pre ? "antes de tudo" : "última etapa"}</div>
+    <h2>${pre ? "O que você já sabe?" : "Mostre o que descobriu"}</h2>
+    <p class="sub">${pre
+      ? "Responda com sinceridade — <strong>não existe nota aqui</strong>. Queremos saber o que você pensa <em>antes</em> do experimento, até para comparar depois."
+      : "Agora que você investigou, responda o questionário final. Compare mentalmente com o que respondeu no pré-teste: mudou alguma ideia?"}</p>
+    <div class="form-embed"><iframe src="${url}" title="Formulário Google" loading="lazy"></iframe></div>
+    <div class="acoes">
+      <a class="btn ghost" href="${url}" target="_blank" rel="noopener">Abrir em nova aba ↗</a>
+      ${pre
+        ? `<button class="btn" data-acao="pre-ok">Já enviei → continuar</button>`
+        : `<button class="btn" data-acao="pos-ok">Já enviei → encerrar</button>`}
+    </div>
+    <p class="dica" style="margin-top:10px">Se o formulário não carregar aqui dentro, use o botão “Abrir em nova aba”.</p>
+    ${!pre && S.posOk ? telaEncerramento() : ""}
+  </section>`;
+}
+
+function telaEncerramento(){
+  return `<div class="banner-fim">
+    <h3>🏁 Investigação concluída!</h3>
+    <p class="sub" style="margin-top:6px">Para levar para casa: <strong>quais outras substâncias</strong> do seu cotidiano você acha que são ácidas? E básicas? Como confirmaria? E aqui usamos repolho roxo, mas <strong>hibisco, amora, beterraba e pétalas de rosa</strong> também são indicadores naturais — que tal testar na cozinha (com segurança)?</p>
+  </div>`;
+}
+
+function telaProblema(){
+  const ctxHTML = CONTEXTO.map((c,i) => `
+    <div style="margin-top:14px">
+      <h3>${c.q}</h3>
+      <div class="chips">${c.ops.map(o => `<button class="chip ${S.contexto[i]===o?"on":""}" data-ctx="${i}" data-op="${esc(o)}">${o}</button>`).join("")}</div>
+    </div>`).join("");
+  const pode = S.hipotese.trim().length >= 3;
+  return `<section class="tela ativa" style="--cor:#F97BB4">
+    <div class="eyebrow">contextualização</div>
+    <h2>Um problema pra você resolver</h2>
+    <div class="card">${ctxHTML}</div>
+    <div class="card destaque">
+      <div class="eyebrow">o problema da investigação</div>
+      <h3 style="font-size:1.25rem">Como identificar se um material ou alimento do nosso cotidiano é ácido <em>sem experimentá-lo</em>?</h3>
+      <p class="sub" style="margin-top:8px">Provar não dá: produtos de limpeza, por exemplo, são perigosos. Escreva abaixo <strong>a sua ideia</strong> de como resolver isso. Não precisa estar “certa” — ela vai ser comparada com o que você descobrir no fim.</p>
+      <textarea class="campo" id="campo-hipotese" placeholder="Minha ideia é...">${esc(S.hipotese)}</textarea>
+      <div class="acoes">
+        <button class="btn" data-acao="salvar-hipotese" ${pode?"":"disabled"} id="btn-hipotese">Registrar minha hipótese →</button>
+        <span class="dica">Qualquer ideia vale — escreva pelo menos uma frase.</span>
+      </div>
+    </div>
+  </section>`;
+}
+
+function telaExtrato(){
+  const passos = [
+    {ico:"🥬", n:"passo 1", t:"Pique 500 g de repolho roxo em pedaços pequenos."},
+    {ico:"♨️", n:"passo 2", t:"Aqueça com 3 L de água até ferver; desligue e tampe."},
+    {ico:"🫙", n:"passo 3", t:"Depois de esfriar, guarde só o líquido roxo em recipientes fechados."},
+    {ico:"🧊", n:"passo 4", t:"Conserve na geladeira — dura 2 a 3 dias sem se decompor."}
+  ];
+  return `<section class="tela ativa" style="--cor:#C7A9F2">
+    <div class="eyebrow">preparação</div>
+    <h2>Como nasce o extrato</h2>
+    <p class="sub">No laboratório real, o “reagente misterioso” é feito assim — simples e barato. Aqui no simulador, ele já está pronto na sua bancada.</p>
+    <div class="passos-extrato">${passos.map(p => `<div class="passo-ex"><div class="ico">${p.ico}</div><div class="n">${p.n}</div><p style="font-size:.88rem;color:var(--muted)">${p.t}</p></div>`).join("")}</div>
+    <div class="acoes"><button class="btn" data-acao="extrato-ok">Extrato pronto — bora testar →</button></div>
+  </section>`;
+}
+
+function telaLab(){
+  const feitos = nTestes();
+  const frascos = SUBS.map(s => {
+    const t = S.testes[s.id];
+    return `<button class="frasco ${t?"testado":""} ${s.perigo?"perigo":""}" data-frasco="${s.id}" style="--pin:${t?CORES[s.cor]:"var(--line)"}">
+      <span class="nome">${s.nome}</span>
+      <span class="rot">${s.rot}</span>
+      <span class="status"><span class="pin"></span>${t ? "testado — " + s.cor : "ainda não testado"}</span>
+    </button>`;
+  }).join("");
+  return `<section class="tela ativa" style="--cor:#8B5CF6">
+    <div class="eyebrow">experimento · <span class="contador">${feitos}/9 testes</span></div>
+    <h2>A bancada virtual</h2>
+    <p class="sub">Cada copinho já tem extrato de repolho roxo até a metade. Escolha uma substância, <strong>dê seu palpite de cor</strong> e despeje. Anote o que acontecer — o padrão é você quem descobre.</p>
+    <div class="bancada">${frascos}</div>
+    <div class="mesa" id="mesa">${mesaHTML()}</div>
+    ${fichaHTML()}
+    <div class="acoes">
+      <button class="btn" data-acao="lab-ok" ${feitos===SUBS.length?"":"disabled"}>Terminei os 9 testes →</button>
+      ${feitos<SUBS.length?`<span class="dica">Faltam ${SUBS.length-feitos} teste(s).</span>`:""}
+    </div>
+  </section>`;
+}
+
+function mesaHTML(){
+  if(!S.atual) return `<p class="sub" style="margin:auto">👆 Toque em uma substância da bancada para começar um teste.</p>`;
+  const s = sub(S.atual);
+  const t = S.testes[s.id];
+  if(t && S.fase !== "resultado"){
+    return `<div class="teste-flex">
+      ${copoHTML(CORES[s.cor])}
+      <div>
+        <div class="eyebrow">já testado</div>
+        <div class="resultado-nome">${s.nome}: ficou <span style="color:${CORES[s.cor]}">${s.cor}</span></div>
+        <p class="dica">Seu palpite foi: ${t.palpite}.</p>
+      </div>
+    </div>`;
+  }
+  if(S.fase === "palpite" || !S.fase){
+    return `<div>
+      <div class="eyebrow">teste — ${esc(s.nome)}</div>
+      <h3>Qual cor você acha que o extrato vai ficar?</h3>
+      <div class="paleta">${PALPITES.map(p => `<button class="sw ${S.palpiteTmp===p.k?"on":""}" style="--c:${p.c}" data-palpite="${p.k}"><span class="bola"></span>${p.k}</button>`).join("")}</div>
+      <div class="acoes">
+        <button class="btn" data-acao="despejar" ${S.palpiteTmp?"":"disabled"}>Despejar no copinho 🧪</button>
+        <button class="btn ghost" data-acao="cancelar-teste">Voltar</button>
+      </div>
+    </div>`;
+  }
+  if(S.fase === "despejando"){
+    return `<div class="teste-flex despejando">
+      ${copoHTML("var(--roxo)", "", "#EDEAF6")}
+      <div><div class="eyebrow">despejando…</div><h3>${esc(s.nome)} caindo no extrato…</h3></div>
+    </div>`;
+  }
+  if(S.fase === "resultado"){
+    const acertou = s.fam.includes(S.testes[s.id].palpite);
+    return `<div class="teste-flex">
+      ${copoHTML(CORES[s.cor])}
+      <div>
+        <div class="eyebrow">resultado anotado na ficha</div>
+        <div class="resultado-nome">Ficou <span style="color:${CORES[s.cor]}">${s.cor}</span>!</div>
+        <p class="dica">${S.testes[s.id].palpite === "não sei" ? "Agora você sabe 😉" : acertou ? "🎯 Seu palpite bateu com a família da cor!" : "Palpite diferente — faz parte da ciência!"}</p>
+        <div class="acoes"><button class="btn ghost" data-acao="cancelar-teste">Voltar à bancada</button></div>
+      </div>
+    </div>`;
+  }
+  return "";
+}
+
+function fichaHTML(){
+  const linhas = SUBS.filter(s => S.testes[s.id]).map(s => {
+    const p = PALPITES.find(x => x.k === S.testes[s.id].palpite) || PALPITES[7];
+    return `<tr><td>${s.nome}</td>
+      <td><span class="bolinha" style="--c:${p.c}"></span>${S.testes[s.id].palpite}</td>
+      <td><span class="bolinha" style="--c:${CORES[s.cor]}"></span>${s.cor}</td></tr>`;
+  }).join("");
+  return `<div class="card"><h3>📋 Ficha de anotações</h3>
+    <div class="tabela-scroll"><table class="ficha">
+      <thead><tr><th>Substância</th><th>Meu palpite</th><th>Cor observada</th></tr></thead>
+      <tbody>${linhas || `<tr><td colspan="3" style="color:var(--muted-2)">Nenhum teste ainda — suas observações aparecem aqui.</td></tr>`}</tbody>
+    </table></div></div>`;
+}
+
+function telaCores(){
+  const POTES = [{k:"A", cor:"#F0567A", nome:"Família A"}, {k:"B", cor:"#8B5CF6", nome:"Família B"}, {k:"C", cor:"#2FBF8F", nome:"Família C"}];
+  const soltos = SUBS.filter(s => !S.grupos[s.id]);
+  const total = Object.keys(S.grupos).length;
+  const tags = lista => lista.map(s => `<button class="cup-tag ${S.selCopo===s.id?"sel":""}" data-copo="${s.id}"><span class="bolinha" style="--c:${CORES[s.cor]}"></span>${s.nome}</button>`).join("");
+  return `<section class="tela ativa" style="--cor:#3E7DF0">
+    <div class="eyebrow">organizando os resultados · <span class="contador">${total}/9 agrupados</span></div>
+    <h2>Agrupe pelos tons parecidos</h2>
+    <p class="sub"><strong>Toque em um copinho</strong> e depois na família onde ele deve entrar. Não existe resposta “oficial” aqui: agrupe pelas <em>cores</em> que você observou. O que será que os membros de cada família têm em comum?</p>
+    <div class="card"><h3>🧪 Copinhos testados</h3><div class="fila-copos">${tags(soltos) || `<span class="dica">Todos agrupados! Revise abaixo ou toque num copinho para movê-lo.</span>`}</div></div>
+    <div class="pote-area">${POTES.map(p => `
+      <div class="pote ${S.selCopo?"alvo":""}" style="--cor-p:${p.cor}" data-pote="${p.k}">
+        <h3>${p.nome}</h3>
+        <div class="conteudo">${tags(SUBS.filter(s => S.grupos[s.id] === p.k)) || `<span class="dica">vazia</span>`}</div>
+      </div>`).join("")}</div>
+    <div class="card">
+      <h3>✍️ O que os materiais de cada família têm em comum?</h3>
+      <textarea class="campo" id="campo-reflexao" placeholder="Escreva sua observação... (opcional, mas conta pontos com o professor 😄)">${esc(S.reflexao)}</textarea>
+    </div>
+    <div class="acoes">
+      <button class="btn" data-acao="cores-ok" ${total===SUBS.length?"":"disabled"}>Fechar minha organização →</button>
+      ${total<SUBS.length?`<span class="dica">Agrupe todos os 9 copinhos para continuar.</span>`:""}
+    </div>
+  </section>`;
+}
+
+function escalaHTML(){
+  const pontos = SUBS.map(s => `<span class="ponto" style="left:${(s.ph/14*100).toFixed(1)}%;--c:${CORES[s.cor]}" title="${s.nome} — pH ${s.phT}"></span>`).join("");
+  const itens = SUBS.slice().sort((a,b)=>a.ph-b.ph).map(s => `<div><span class="bolinha" style="--c:${CORES[s.cor]}"></span>${s.nome} · <span class="ph-chip">pH ${s.phT}</span></div>`).join("");
+  return `<div class="escala"><div class="barra">${pontos}</div>
+    <div class="legenda"><span>0 · muito ácido</span><span>7 · neutro (25 °C)</span><span>14 · muito básico</span></div>
+    <div class="itens">${itens}</div></div>`;
+}
+
+function tabelaOficialHTML(){
+  const linhas = [
+    ["Limão","2,5","vermelho","ácido"],
+    ["Ácido acético (vinagre) muito concentrado","2,7","vermelho-rosado","ácido fraco"],
+    ["Ácido clorídrico diluído","3,0","rosa","ácido forte"],
+    ["Água a 25 °C","7,0","roxo","neutra"],
+    ["Água a 75 °C","6,4","roxo claro (lilás)","neutra"],
+    ["Bicarbonato de sódio","8,3","azul","básica"]
+  ].map(l => `<tr><td>${l[0]}</td><td class="ph-chip">${l[1]}</td><td>${l[2]}</td><td>${l[3]}</td></tr>`).join("");
+  return `<div class="tabela-scroll"><table class="oficial">
+    <thead><tr><th>Substância</th><th>pH</th><th>Cor</th><th>Classificação</th></tr></thead>
+    <tbody>${linhas}</tbody></table></div>`;
+}
+
+function telaDiscussao(){
+  const abertas = S.cartas.length;
+  const cartas = CARTAS.map(c => {
+    const aberta = S.cartas.includes(c.id);
+    return `<div class="carta ${aberta?"aberta":""}" style="--cor-c:${c.cor}" data-carta="${c.id}" role="button" tabindex="0">
+      <div class="tag">${c.tag}</div>
+      <h3 style="margin-top:4px">${c.titulo}</h3>
+      <div class="cta">toque para revelar</div>
+      <div class="conteudo">${c.html}${c.escala ? escalaHTML() : ""}${c.tabela ? tabelaOficialHTML() : ""}</div>
+    </div>`;
+  }).join("");
+  return `<section class="tela ativa" style="--cor:#2FBF8F">
+    <div class="eyebrow">discussão dos resultados · <span class="contador">${abertas}/${CARTAS.length} cartas</span></div>
+    <h2>Hora de revelar os segredos</h2>
+    <p class="sub">Agora sim: a teoria por trás do que você viu. Abra <strong>todas as cartas</strong> — algumas escondem pegadinhas que caem direto no questionário final. 👀</p>
+    <div class="hipotese-box"><span class="rot">sua hipótese lá do começo</span>“${esc(S.hipotese || "—")}”<br><span class="dica">Depois de ler as cartas: sua ideia chegou perto? O que você mudaria nela?</span></div>
+    <div class="cartas">${cartas}</div>
+    <div class="acoes">
+      <button class="btn" data-acao="disc-ok" ${abertas===CARTAS.length?"":"disabled"}>Estou pronto pro questionário →</button>
+      ${abertas<CARTAS.length?`<span class="dica">Abra as ${CARTAS.length-abertas} carta(s) restante(s).</span>`:""}
+    </div>
+  </section>`;
+}
+
+/* ══════════ RENDER GERAL ══════════ */
+function render(){
+  renderTrilha();
+  const telas = [telaInicio, () => telaForm("pre"), telaProblema, telaExtrato, telaLab, telaCores, telaDiscussao, () => telaForm("pos")];
+  $("#conteudo").innerHTML = telas[S.etapa]();
+}
+
+/* ══════════ EVENTOS (delegação) ══════════ */
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("[data-ir],[data-acao],[data-ctx],[data-frasco],[data-palpite],[data-copo],[data-pote],[data-carta]");
+  if(!el) return;
+
+  if(el.dataset.ir !== undefined){ irPara(+el.dataset.ir); return; }
+
+  if(el.dataset.ctx !== undefined){
+    S.contexto[el.dataset.ctx] = el.dataset.op; save(); render(); return;
+  }
+
+  if(el.dataset.frasco){
+    S.atual = el.dataset.frasco; S.palpiteTmp = null;
+    S.fase = S.testes[S.atual] ? "ja" : "palpite";
+    save(); render();
+    $("#mesa") && $("#mesa").scrollIntoView({behavior: reduzMotion?"auto":"smooth", block:"nearest"});
+    return;
+  }
+
+  if(el.dataset.palpite){ S.palpiteTmp = el.dataset.palpite; save(); render(); return; }
+
+  if(el.dataset.copo){
+    S.selCopo = S.selCopo === el.dataset.copo ? null : el.dataset.copo;
+    save(); render(); return;
+  }
+  if(el.dataset.pote){
+    if(S.selCopo){ S.grupos[S.selCopo] = el.dataset.pote; S.selCopo = null; save(); render(); }
+    return;
+  }
+
+  if(el.dataset.carta){
+    if(!S.cartas.includes(el.dataset.carta)){ S.cartas.push(el.dataset.carta); save(); render(); }
+    return;
+  }
+
+  switch(el.dataset.acao){
+    case "comecar": liberar(1); irPara(1); break;
+    case "pre-ok": S.preOk = true; liberar(2); irPara(2); break;
+    case "salvar-hipotese": {
+      const v = $("#campo-hipotese").value.trim();
+      if(v.length < 3) return;
+      S.hipotese = v; liberar(3); irPara(3); break;
+    }
+    case "extrato-ok": S.extratoOk = true; liberar(4); irPara(4); break;
+    case "despejar": {
+      const s = sub(S.atual);
+      if(!s || !S.palpiteTmp) return;
+      S.fase = "despejando"; save(); render();
+      const dur = reduzMotion ? 50 : 1250;
+      setTimeout(() => {
+        const liq = document.querySelector("#mesa .copo .liquido");
+        if(liq) liq.style.background = CORES[s.cor];
+      }, reduzMotion ? 10 : 550);
+      setTimeout(() => {
+        S.testes[s.id] = {palpite: S.palpiteTmp};
+        S.fase = "resultado"; save(); render();
+      }, dur + 700);
+      break;
+    }
+    case "cancelar-teste": S.atual = null; S.fase = null; S.palpiteTmp = null; save(); render(); break;
+    case "lab-ok": if(nTestes() === SUBS.length){ liberar(5); irPara(5); } break;
+    case "cores-ok": {
+      const r = $("#campo-reflexao"); if(r) S.reflexao = r.value;
+      liberar(6); irPara(6); break;
+    }
+    case "disc-ok": liberar(7); irPara(7); break;
+    case "pos-ok": S.posOk = true; save(); render(); window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}); break;
+  }
+});
+
+// habilitar botão da hipótese enquanto digita + guardar reflexão
+document.addEventListener("input", ev => {
+  if(ev.target.id === "campo-hipotese"){
+    const b = $("#btn-hipotese");
+    if(b) b.disabled = ev.target.value.trim().length < 3;
+  }
+  if(ev.target.id === "campo-reflexao"){ S.reflexao = ev.target.value; save(); }
+});
+
+// cartas com teclado
+document.addEventListener("keydown", ev => {
+  if(ev.key === "Enter" && ev.target.dataset && ev.target.dataset.carta) ev.target.click();
+});
+
+$("#btn-reset").addEventListener("click", () => {
+  if(confirm("Apagar todo o progresso e recomeçar do zero?")){
+    store.clear(); location.reload();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
